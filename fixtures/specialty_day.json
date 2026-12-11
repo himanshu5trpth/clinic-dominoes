@@ -1,0 +1,43 @@
+{
+  "tenant_id": "clinic-spec-01",
+  "subject_id": "ortho-day-20261215",
+  "policy_version": "ops-dag-v1",
+  "feed_current": true,
+  "scope_complete": true,
+  "seed": 42,
+  "tasks": [
+    {
+      "id": "PREREQ-REG",
+      "label": "Registration verified",
+      "done": true,
+      "duration_min": 10,
+      "deps": []
+    },
+    {
+      "id": "PREREQ-DICOM",
+      "label": "Outside MRI DICOM uploaded",
+      "done": false,
+      "duration_min": 45,
+      "deps": [
+        "PREREQ-REG"
+      ]
+    },
+    {
+      "id": "PREREQ-ROOM",
+      "label": "Cast room reserved",
+      "done": true,
+      "duration_min": 15,
+      "deps": []
+    },
+    {
+      "id": "VISIT-READY",
+      "label": "Admin intake ready",
+      "done": false,
+      "duration_min": 5,
+      "deps": [
+        "PREREQ-DICOM",
+        "PREREQ-ROOM"
+      ]
+    }
+  ]
+}

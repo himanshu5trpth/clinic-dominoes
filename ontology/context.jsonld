@@ -1,0 +1,12 @@
+{
+  "@context": {
+    "cw": "https://example.org/clinic-workflow/v1#",
+    "prov": "http://www.w3.org/ns/prov#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "tenant": {"@id": "cw:tenant", "@type": "@id"},
+    "subject": {"@id": "cw:subject", "@type": "@id"},
+    "evidence": {"@id": "cw:evidence", "@type": "@id"},
+    "owner": {"@id": "cw:owner", "@type": "@id"},
+    "observedAt": {"@id": "cw:observedAt", "@type": "xsd:dateTime"}
+  }
+}

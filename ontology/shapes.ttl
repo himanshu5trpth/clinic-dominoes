@@ -1,0 +1,16 @@
+@prefix cw: <https://example.org/clinic-workflow/v1#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+cw:WorkItemShape a sh:NodeShape ;
+    sh:targetClass cw:WorkItem ;
+    sh:property [ sh:path cw:tenant ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path cw:state ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ("unassigned" "awaiting_review" "accepted" "in_progress" "awaiting_evidence" "closed" "cancelled" "needs_reconciliation") ] ;
+    sh:property [ sh:path cw:snapshotVersion ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ] .
+
+cw:QualifiedRelationShape a sh:NodeShape ;
+    sh:targetClass cw:QualifiedRelation ;
+    sh:property [ sh:path cw:evidenceRefs ; sh:minCount 1 ] ;
+    sh:property [ sh:path cw:scope ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cw:version ; sh:minCount 1 ; sh:maxCount 1 ] .

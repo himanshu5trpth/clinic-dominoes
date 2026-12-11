@@ -1,0 +1,12 @@
+{
+  "name": "clinic-dominoes",
+  "version": "0.1.0",
+  "description": "Clinic Dominoes: One missing prerequisite. A whole morning behind schedule.",
+  "author": {
+    "name": "Himanshu Tripathi"
+  },
+  "license": "MIT",
+  "skills": [
+    "./skills/domino"
+  ]
+}

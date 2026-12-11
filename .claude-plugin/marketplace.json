@@ -1,0 +1,14 @@
+{
+  "name": "clinic-dominoes-marketplace",
+  "owner": {
+    "name": "Himanshu Tripathi"
+  },
+  "plugins": [
+    {
+      "name": "clinic-dominoes",
+      "source": "./",
+      "description": "Clinic Dominoes: One missing prerequisite. A whole morning behind schedule.",
+      "version": "0.1.0"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run unit and safety tests
+        run: python -m unittest discover -s tests -v
+      - name: Validate JSON manifests and JSON-LD context
+        run: |
+          python -c "import json, pathlib; [json.loads(p.read_text(encoding='utf-8')) for p in [pathlib.Path('plugin.json'), pathlib.Path('.claude-plugin/plugin.json'), pathlib.Path('.claude-plugin/marketplace.json'), pathlib.Path('.agents/plugins/marketplace.json'), pathlib.Path('ontology/context.jsonld')]]; print('All manifests valid')"

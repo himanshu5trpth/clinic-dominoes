@@ -1,0 +1,17 @@
+{
+  "tenant_id": "clinic-spec-01",
+  "subject_id": "endo-day-20261216",
+  "policy_version": "ops-dag-v1",
+  "feed_current": false,
+  "scope_complete": false,
+  "seed": 42,
+  "tasks": [
+    {
+      "id": "PREREQ-CONSENT",
+      "label": "Procedure consent packet present",
+      "done": false,
+      "duration_min": 20,
+      "deps": []
+    }
+  ]
+}

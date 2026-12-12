@@ -18,6 +18,16 @@ from neurosymbolic import (
     sanitize_untrusted_text,
 )
 from ontology_io import export_jsonld, validate_graph_shapes
+from simulation import (
+    DEFAULT_REPLICATIONS,
+    DEFAULT_SEED,
+    compute_critical_path,
+    critical_path_findings,
+    duration_interval_from_task,
+    format_duration_min,
+    simulate_discrete_event_queue,
+    simulation_findings,
+)
 
 SKILL_NAME = 'Clinic Dominoes'
 SKILL_SLUG = 'clinic-dominoes'
@@ -26,13 +36,22 @@ VERSION = "0.1.0"
 QUIP = 'Spotting the missing outside MRI disc three days before the clinic morning turns into Tetris.'
 
 
+def _setting(data: Dict[str, Any], config: Dict[str, Any], name: str, default: Any) -> Any:
+    if name in data and data[name] is not None:
+        return data[name]
+    if name in config and config[name] is not None:
+        return config[name]
+    return default
+
+
 def run_workflow(
     data: Dict[str, Any],
     subcommand: str = 'load',
     dry_run: bool = False,
     config: Dict[str, Any] | None = None,
 ) -> Dict[str, Any]:
-    tenant_id = str(data.get("tenant_id") or (config or {}).get("tenant_id") or "")
+    config = config or {}
+    tenant_id = str(data.get("tenant_id") or config.get("tenant_id") or "")
     subject_id = str(data.get("subject_id") or "")
     policy_version = data.get("policy_version")
     feed_current = bool(data.get("feed_current", False))
@@ -52,7 +71,8 @@ def run_workflow(
     for t in tasks:
         tid = t["id"]
         dag.add_node(tid)
-        graph.add_node(KGNode(tid, "AdministrativePrerequisite", t["label"], {"done": t["done"], "duration_min": t["duration_min"]}))
+        duration_interval = duration_interval_from_task(t)
+        graph.add_node(KGNode(tid, "AdministrativePrerequisite", t["label"], {"done": t["done"], "duration_min": duration_interval.point_estimate, "duration_interval_min": duration_interval.to_dict()}))
         for dep in t.get("deps", []):
             dag.add_dependency(dep, tid)
     topo = dag.topological_order()
@@ -61,14 +81,30 @@ def run_workflow(
         incomplete_deps = [d for d in t.get("deps", []) if not tmap[d]["done"]]
         if not t["done"] or incomplete_deps:
             blocked_any = True
-            findings.append({"kind": "critical_blocker" if not t["done"] else "blocked_downstream", "status": "unknown" if not scope_complete else "not_observed", "item": tid, "detail": f"{t['label']} (est {t['duration_min']}m); upstream incomplete: {', '.join(incomplete_deps) or 'self'}.", "owner": "clinic-coordinator"})
+            findings.append({"kind": "critical_blocker" if not t["done"] else "blocked_downstream", "status": "unknown" if not scope_complete else "not_observed", "item": tid, "detail": f"{t['label']} (est {format_duration_min(t)}m); upstream incomplete: {', '.join(incomplete_deps) or 'self'}.", "owner": "clinic-coordinator"})
         else:
             findings.append({"kind": "prereq_satisfied", "status": "observed", "item": tid, "detail": f"{t['label']} confirmed.", "owner": "none"})
 
+    extras: Dict[str, Any] = {}
+
+    if subcommand == "critical-path":
+        critical_path_report = compute_critical_path(tasks)
+        extras["critical_path"] = critical_path_report.to_dict()
+        findings.extend(critical_path_findings(critical_path_report, item=(subject_id or "critical-path"), owner="ops-manager"))
+
     if subcommand == "simulate":
-        seed = int(data.get("seed", 42))
-        total_remaining = sum(t["duration_min"] for t in tasks if not t["done"])
-        findings.append({"kind": "seeded_sim_estimate", "status": "observed", "item": f"seed-{seed}", "detail": f"Hypothetical remaining admin time (seed={seed}): {total_remaining} min (1-staff) vs {max(10, total_remaining // 2)} min (2-staff).", "owner": "ops-manager"})
+        seed = int(_setting(data, config, "seed", DEFAULT_SEED))
+        replications = int(_setting(data, config, "replications", DEFAULT_REPLICATIONS))
+        resource_pools = _setting(data, config, "resource_pools", None)
+        simulation = simulate_discrete_event_queue(
+            tasks,
+            seed=seed,
+            replications=replications,
+            resource_pools=resource_pools,
+            only_incomplete=True,
+        )
+        extras["simulation"] = simulation
+        findings.extend(simulation_findings(simulation, item=f"seed-{seed}", owner="ops-manager"))
 
     graph.add_hyperedge(QualifiedRelation(f"ops-{subject_id}", "WorkflowSchedule", {"schedule": subject_id, "policy": str(policy_version or "v1")}, tuple(topo or [subject_id]), "clinic-ops", str(policy_version or "v1"), "not_observed" if blocked_any else "observed"))
 
@@ -109,4 +145,5 @@ def run_workflow(
         "node_count": len(graph.nodes),
         "hyperedge_count": len(graph.hyperedges),
         "jsonld": jsonld,
+        **extras,
     }
